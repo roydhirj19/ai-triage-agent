@@ -1,0 +1,31 @@
+[project]
+name = "ai-triage-agent"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "roydhiraj19", email = "daisydhiraj@gmail.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "faiss-cpu>=1.16.1",
+    "fastapi[standard]>=0.168.3",
+    "langchain>=1.7.0",
+    "langchain-community>=0.4.2",
+    "langchain-google-genai>=4.6.0",
+    "langchain-groq>=1.2.1",
+    "langchain-huggingface>=1.3.0",
+    "langgraph>=1.3.4",
+    "pydantic>=2.14.4",
+    "python-dotenv>=1.2.4",
+    "requests>=2.34.2",
+    "sentence-transformers>=6.3.0",
+    "streamlit>=1.68.0",
+]
+
+[project.scripts]
+ai-triage-agent = "ai_triage_agent:main"
+
+[build-system]
+requires = ["uv_build>=0.13.15,<0.14.0"]
+build-backend = "uv_build"

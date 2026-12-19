@@ -1,0 +1,11 @@
+fastapi[standard] 
+langchain
+langgraph
+langchain-groq
+langchain-huggingface
+faiss-cpu
+sentence-transformers
+python-dotenv
+pydantic
+langchain_community
+langchain_google_genai
