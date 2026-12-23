@@ -1,66 +1,47 @@
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-import requests
+ROOT_DIR = Path(__file__).resolve().parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
 import streamlit as st
+from langchain_core.messages import HumanMessage
+from app.agent import support_agent
 
-API_URL = "http://127.0.0.1:8000/chat"
-
-st.set_page_config(page_title="AI Support & Triage Agent", page_icon="🤖", layout="centered")
-st.title("AI Customer Support & Triage Agent")
-st.caption("LangGraph • FastAPI • FAISS RAG • Out-of-Scope Guardrails")
-
-# Quick sample buttons in sidebar for easy recruiter demos
-with st.sidebar:
-    st.subheader("Try Sample Queries")
-    st.markdown(
-        "- **Policy:** What is your refund policy?\n"
-        "- **Order:** Where is my order ORD-101?\n"
-        "- **Critical:** My laptop battery is leaking!\n"
-        "- **Out-of-Scope:** What is an LLM?"
-    )
-    if st.button("Clear Chat"):
-        st.session_state.messages = []
-        st.rerun()
+st.set_page_config(page_title="AI Triage Agent", page_icon="🤖", layout="centered")
+st.title("AI Customer Support & Incident Triage Agent")
+st.caption("Ask about policies (refunds, shipping, warranty), order status (e.g., ORD-101), or report a product issue.")
 
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
-# Render chat history
 for msg in st.session_state.messages:
     with st.chat_message(msg["role"]):
         st.markdown(msg["content"])
-        if msg["role"] == "assistant" and "meta" in msg:
-            m = msg["meta"]
-            st.caption(
-                f"Category: `{m['category']}`  |  Urgency: `{m['urgency']}`  |  Latency: `{m['latency_ms']} ms`"
-            )
+        if msg.get("meta"):
+            st.caption(msg["meta"])
 
-# Chat input
-if prompt := st.chat_input("Ask about orders, refunds, shipping, or report an issue..."):
-    st.session_state.messages.append({"role": "user", "content": prompt})
+user_query = st.chat_input("Type your support query here...")
+
+if user_query:
+    st.session_state.messages.append({"role": "user", "content": user_query})
     with st.chat_message("user"):
-        st.markdown(prompt)
+        st.markdown(user_query)
 
     with st.chat_message("assistant"):
-        with st.spinner("Thinking & triaging..."):
+        with st.spinner("Triaging your request..."):
             try:
-                res = requests.post(API_URL, json={"message": prompt}, timeout=60)
-                res.raise_for_status()
-                data = res.json()
-                reply = data["reply"]
-                meta = {
-                    "category": data["category"],
-                    "urgency": data["urgency"],
-                    "latency_ms": data["latency_ms"],
-                }
+                out = support_agent.invoke({"messages": [HumanMessage(content=user_query)]})
+                reply = out["messages"][-1].content
+                category = out.get("category", "unknown")
+                urgency = out.get("urgency", "unknown")
+                meta = f"Category: `{category}` | Urgency: `{urgency}`"
+
                 st.markdown(reply)
-                st.caption(
-                    f"Category: `{meta['category']}`  |  Urgency: `{meta['urgency']}`  |  Latency: `{meta['latency_ms']} ms`"
-                )
+                st.caption(meta)
                 st.session_state.messages.append(
                     {"role": "assistant", "content": reply, "meta": meta}
                 )
             except Exception as e:
-                st.error(f"Could not reach FastAPI server at {API_URL}. Error: {e}")
+                st.error(f"Error: {e}")
